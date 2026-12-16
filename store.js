@@ -16,6 +16,8 @@ const defaults = {
   autosticker: {},
   mute: {},
   antidelete: true,
+  antivv: false,
+  antiedit: false,
   afk: {},
   warns: {},
   prefix: null,
@@ -40,7 +42,6 @@ const defaults = {
   updateSha: null,
   updateNotified: null,
   autoreply: { enabled: false },
-  premium: { installId: null, token: null }
 }
 
 function load() {
@@ -117,7 +118,7 @@ function bot(id) {
   try { loaded = JSON.parse(fs.readFileSync(botFile(id), 'utf8')) } catch {}
   // a fresh copy of the defaults (nested objects must not be shared), the user's own number is the only owner
   const base = JSON.parse(JSON.stringify(defaults))
-  Object.assign(base, { owners: [], public: config.public, network: {}, premium: { installId: null, token: null } })
+  Object.assign(base, { owners: [], public: config.public, network: {} })
   b = { id, data: { ...base, ...loaded }, timer: null, dead: false }
   b.write = () => {
     b.timer = null

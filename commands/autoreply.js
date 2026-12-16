@@ -18,8 +18,7 @@ module.exports = [
       const db = store.get()
       const ar = db.autoreply || {}
       const smart = ar.smart !== false
-      const allowed = require('../premium').featureAllowed('autoreply', sock)
-      const status = () => `Auto-reply: ${ar.enabled ? 'on' : 'off'}${ar.enabled && !allowed ? ' (BLOCKED: Premium is not active for this number, send .premium)' : ''}\nSmart AI replies: ${smart ? 'on' : 'off'}${ar.persona ? `\nStyle notes: ${ar.persona}` : ''}`
+      const status = () => `Auto-reply: ${ar.enabled ? 'on' : 'off'}\nSmart AI replies: ${smart ? 'on' : 'off'}${ar.persona ? `\nStyle notes: ${ar.persona}` : ''}`
       if (mode === 'smart') {
         const v = (args[1] || '').toLowerCase()
         if (!['on', 'off'].includes(v)) return m.reply('Example: .autoreply smart on | .autoreply smart off')

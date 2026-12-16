@@ -7,7 +7,6 @@ const fn = require('./functions')
 const autoreply = require('./autoreply')
 const guard = require('./guard')
 const levels = require('./levels')
-const premium = require('./premium')
 
 const commands = new Map()
 const aliases = new Map()
@@ -102,12 +101,14 @@ async function afkCheck(sock, m) {
 
 async function handleMessage(sock, msg) {
   try {
+    // passive watchers (antidelete / antiedit / antivv) see every message, including delete and edit events
+    require('./watch').onMessage(sock, msg).catch((err) => console.log('[watch]', err.message))
     if (!msg.message) return
     if (msg.key.remoteJid === 'status@broadcast') return
     const m = serialize(sock, msg)
     if (!m.body && !m.quoted) {
       // voice notes have no text: the auto-reply may still answer them
-      if (m.mtype === 'audioMessage' && !isBanned(m.sender)) { if (premium.featureAllowed('autoreply', sock)) await autoreply.checkVoice(sock, m).catch(() => {}) }
+      if (m.mtype === 'audioMessage' && !isBanned(m.sender)) await autoreply.checkVoice(sock, m).catch(() => {})
       return
     }
     // resolve hidden @lid senders to a phone jid when Baileys knows the mapping
@@ -141,7 +142,7 @@ async function handleMessage(sock, msg) {
     if (m.isGroup && (await guard.antilink(sock, m).catch((err) => { console.log('[antilink]', err.message); return false }))) return
     if (!db.public && !m.isOwner) {
       // private (.self) mode ignores commands from other people, but the auto-reply must still answer their normal chats
-      if (!m.isGroup && !parseCommand(m.body) && premium.featureAllowed('autoreply', sock)) await autoreply.check(sock, m).catch((err) => console.log('[autoreply]', err.message))
+      if (!m.isGroup && !parseCommand(m.body) ) await autoreply.check(sock, m).catch((err) => console.log('[autoreply]', err.message))
       return
     }
 
@@ -182,7 +183,7 @@ async function handleMessage(sock, msg) {
     if (!command) {
       if (parsed) console.log(`[cmd] unknown: ${parsed.cmd}`)
       levels.onMessage(sock, m).catch(() => {})
-      if (premium.featureAllowed('autoreply', sock)) await autoreply.check(sock, m).catch((err) => console.log('[autoreply]', err.message))
+      await autoreply.check(sock, m).catch((err) => console.log('[autoreply]', err.message))
       return
     }
 
@@ -231,11 +232,7 @@ async function handleMessage(sock, msg) {
     // Owner settings like this one are main-bot-only to CHANGE (see commands/settings.js,
     // owner: true with no subSafe) but apply to every paired account too once set - a paired
     // user can't flip it themselves, but gets the same behavior the main owner chose.
-    // Platform layer (see premium.js): admin switches, FREE/PREMIUM tier, and the server-side Premium check.
-    // Economy mode: when the admin selects GLOBAL, the local economy commands run their Global Network twin.
-    const target = premium.economyRedirect(command, getCommand) || command
-    const verdict = await premium.gate(target, sock)
-    if (!verdict.allow) return m.reply(verdict.message)
+    const target = command
     if (config.autoTyping) sock.sendPresenceUpdate('composing', m.chat).catch(() => {})
     await target.run(sock, m, { args: parsed.args, text: parsed.text, prefix: config.prefix, commands: listCommands(), config, store, fn })
   } catch (err) {

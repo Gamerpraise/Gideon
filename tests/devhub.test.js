@@ -97,15 +97,15 @@ async function adminHarness({ hosts = [] } = {}) {
 
   // ---------------------------------------------------------------- bot side
   await t('buttons: auto = buttons on Android only, links on iOS / web / unknown; admin + owner override', async () => {
-    const b = require('../buttons'); const config = require('../config'); const premium = require('../premium')
+    const b = require('../buttons'); const config = require('../config'); const policy = require('../policy')
     assert.strictEqual(b.deviceOf('3A' + 'F'.repeat(18)), 'ios'); assert.strictEqual(b.deviceOf('3EB0' + 'A'.repeat(18)), 'web'); assert.strictEqual(b.deviceOf('A'.repeat(32)), 'android'); assert.strictEqual(b.deviceOf('B'.repeat(21)), 'android')
-    config.buttonMode = 'auto'; premium.state.ui.menuButtonMode = 'auto'
+    config.buttonMode = 'auto'; policy.state.ui.menuButtonMode = 'auto'
     assert.strictEqual(b.resolveMode({ deviceId: 'A'.repeat(32) }), 'native'); assert.strictEqual(b.resolveMode({ deviceId: '3A' + 'F'.repeat(18) }), 'text'); assert.strictEqual(b.resolveMode({}), 'text')
-    premium.state.ui.menuButtonMode = 'native'; assert.strictEqual(b.resolveMode({ deviceId: '3A' + 'F'.repeat(18) }), 'native', 'admin: buttons for everyone')
-    premium.state.ui.menuButtonMode = 'text'; assert.strictEqual(b.resolveMode({ deviceId: 'A'.repeat(32) }), 'text', 'admin: links for everyone')
+    policy.state.ui.menuButtonMode = 'native'; assert.strictEqual(b.resolveMode({ deviceId: '3A' + 'F'.repeat(18) }), 'native', 'admin: buttons for everyone')
+    policy.state.ui.menuButtonMode = 'text'; assert.strictEqual(b.resolveMode({ deviceId: 'A'.repeat(32) }), 'text', 'admin: links for everyone')
     config.buttonMode = 'native'; assert.strictEqual(b.resolveMode({ deviceId: '3A' + 'F'.repeat(18) }), 'native', 'owner .buttons native wins over admin')
     assert.strictEqual(b.resolveMode({ mode: 'text' }), 'text', 'explicit per-call mode wins')
-    config.buttonMode = 'auto'; premium.state.ui.menuButtonMode = 'auto'
+    config.buttonMode = 'auto'; policy.state.ui.menuButtonMode = 'auto'
   })
   await t('themes: 50, unique, all render', () => {
     const { THEMES, box } = require('../style')
@@ -127,13 +127,13 @@ async function adminHarness({ hosts = [] } = {}) {
   })
   await t('downloaders: only .play + .yts remain, .play has a per-person daily limit', async () => {
     const cmds = require('../commands/download'); assert.deepStrictEqual(cmds.map((c) => c.name), ['play', 'yts'])
-    const store = require('../store'); const premium = require('../premium'); premium.state.ui.playDailyLimit = 2
+    const store = require('../store'); const policy = require('../policy'); policy.state.ui.playDailyLimit = 2
     const play = cmds[0]; const replies = []
     const day = new Date().toLocaleDateString('en-CA', { timeZone: require('../config').timezone || 'Africa/Lagos' })
     store.get().playUsage = { '2348011111111': { day, n: 2 } }
     const m = { sender: '2348011111111@s.whatsapp.net', chat: 'c', key: {}, message: {}, react: async () => {}, reply: async (x) => replies.push(x) }
     await play.run({}, m, { text: 'faded', prefix: '.' }); assert(/used your 2 songs/.test(replies[0]))
-    premium.state.ui.playDailyLimit = 0; delete store.get().playUsage
+    policy.state.ui.playDailyLimit = 0; delete store.get().playUsage
   })
   await t('queue worker: covers Cloud bots, honours .allowdev, resolves a channel link, admin DMs are not skipped on the dev host', async () => {
     const config = require('../config'); const als = require('../context'); const q = require('../devqueue'); const actions = require('../devactions')

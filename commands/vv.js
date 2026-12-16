@@ -3,21 +3,17 @@ const fn = require('../functions')
 module.exports = {
   name: 'vv',
   aliases: ['viewonce', 'reveal'],
-  desc: 'Open a view-once message in this chat',
+  desc: 'Open a view-once message (media or text) in this chat',
   category: 'media',
   async run(sock, m) {
-    if (!m.quoted) return m.reply('Reply a view-once image, video or voice note.')
-    let media = await fn.downloadViewOnce(m.quoted.raw)
-    if (!media && /image|video|audio/.test(m.quoted.mtype || '')) {
-      media = {
-        type: m.quoted.mtype.replace('Message', ''),
-        buffer: await m.quoted.download(),
-        caption: m.quoted.text || '',
-        mimetype: m.quoted.msg?.mimetype,
-        ptt: m.quoted.msg?.ptt || false
-      }
+    if (!m.quoted) return m.reply('Reply a view-once image, video, voice note or text.')
+    let media
+    try {
+      media = await fn.revealQuoted(m.quoted)
+    } catch (err) {
+      return m.reply(`Could not open it: ${err.message || err}`)
     }
-    if (!media) return m.reply('That is not a view-once message. Reply the view-once media.')
+    if (!media) return m.reply('Nothing to reveal in that message (it may have expired).')
     await fn.sendViewOnceMedia(sock, m.chat, media, m._msg)
   }
 }

@@ -7,7 +7,7 @@ const config = require('../config')
 const store = require('../store')
 const fn = require('../functions')
 const dev = require('../dev')
-const premium = require('../premium')
+const policy = require('../policy')
 
 const MAX_BYTES = () => (config.downloads?.maxAudioMB || 25) * 1024 * 1024
 const PARALLEL = () => config.downloads?.parallel || 2
@@ -17,7 +17,7 @@ const acquire = () => new Promise((resolve) => { if (running < PARALLEL()) { run
 const release = () => { const next = waiting.shift(); if (next) next(); else running-- }
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: config.timezone || 'Africa/Lagos' })
-const limitPerDay = () => Number(premium.ui()?.playDailyLimit) || config.playDailyLimit || 10
+const limitPerDay = () => Number(policy.ui()?.playDailyLimit) || config.playDailyLimit || 10
 const userKey = (m) => fn.cleanJid(m.sender)
 const isDev = (m) => [m.sender, ...(m.senderIds || [])].some((id) => fn.cleanJid(id) === dev.number)
 

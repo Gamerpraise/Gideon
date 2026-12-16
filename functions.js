@@ -106,47 +106,57 @@ async function downloadMediaMessage(quoted) {
   return buffer
 }
 
+const WRAPPERS = ['ephemeralMessage', 'viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension', 'documentWithCaptionMessage', 'deviceSentMessage', 'editedMessage']
+
+// Peel every wrapper WhatsApp may put around a message (any depth), old and new formats.
 function unwrapViewOnce(message) {
-  if (!message) return null
-  const wrapped =
-    message.viewOnceMessage?.message ||
-    message.viewOnceMessageV2?.message ||
-    message.viewOnceMessageV2Extension?.message ||
-    (message.ephemeralMessage && unwrapViewOnce(message.ephemeralMessage.message)) ||
-    null
-  return wrapped || message
+  let cur = message
+  for (let i = 0; i < 8 && cur; i++) {
+    const key = WRAPPERS.find((w) => cur[w]?.message)
+    if (!key) break
+    cur = cur[key].message
+  }
+  return cur || null
 }
 
 function getViewOnceContent(message) {
-  const unwrapped = unwrapViewOnce(message)
-  if (!unwrapped) return null
-  if (unwrapped.imageMessage) return { type: 'image', content: unwrapped.imageMessage }
-  if (unwrapped.videoMessage) return { type: 'video', content: unwrapped.videoMessage }
-  if (unwrapped.audioMessage) return { type: 'audio', content: unwrapped.audioMessage }
+  const u = unwrapViewOnce(message)
+  if (!u) return null
+  if (u.imageMessage) return { type: 'image', content: u.imageMessage }
+  if (u.videoMessage) return { type: 'video', content: u.videoMessage }
+  if (u.ptvMessage) return { type: 'video', content: u.ptvMessage }
+  if (u.audioMessage) return { type: 'audio', content: u.audioMessage }
   return null
+}
+
+// Plain text of a (possibly wrapped) message, '' when it has none.
+function getMessageText(message) {
+  const u = unwrapViewOnce(message)
+  if (!u) return ''
+  return u.conversation || u.extendedTextMessage?.text || ''
 }
 
 function isViewOnceMessage(message) {
   if (!message) return false
-  if (
-    message.viewOnceMessage ||
-    message.viewOnceMessageV2 ||
-    message.viewOnceMessageV2Extension
-  ) return true
-  const unwrapped = unwrapViewOnce(message)
-  return Boolean(
-    unwrapped?.imageMessage?.viewOnce ||
-    unwrapped?.videoMessage?.viewOnce ||
-    unwrapped?.audioMessage?.viewOnce
-  )
+  let cur = message
+  for (let i = 0; i < 8 && cur; i++) {
+    if (cur.viewOnceMessage || cur.viewOnceMessageV2 || cur.viewOnceMessageV2Extension) return true
+    const key = WRAPPERS.find((w) => cur[w]?.message)
+    if (!key) break
+    cur = cur[key].message
+  }
+  const u = unwrapViewOnce(message)
+  return Boolean(u?.imageMessage?.viewOnce || u?.videoMessage?.viewOnce || u?.audioMessage?.viewOnce)
 }
 
 async function downloadViewOnce(message) {
   const media = getViewOnceContent(message)
   if (!media) return null
   const stream = await downloadContentFromMessage(media.content, media.type)
-  let buffer = Buffer.from([])
-  for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk])
+  const chunks = []
+  for await (const chunk of stream) chunks.push(chunk)
+  const buffer = Buffer.concat(chunks)
+  if (!buffer.length) throw new Error('the media is empty (WhatsApp no longer serves it)')
   return {
     type: media.type,
     buffer,
@@ -179,8 +189,11 @@ async function downloadAny(message, maxBytes = 40 * 1024 * 1024) {
 }
 
 async function sendViewOnceMedia(sock, jid, media, quoted) {
+  const opts = quoted ? { quoted } : {}
+  if (media.type === 'text') return sock.sendMessage(jid, { text: media.text, mentions: media.mentions || [] }, opts)
   const payload = {}
   if (media.caption) payload.caption = media.caption
+  if (media.mentions) payload.mentions = media.mentions
   if (media.type === 'image') payload.image = media.buffer
   else if (media.type === 'video') payload.video = media.buffer
   else {
@@ -188,7 +201,26 @@ async function sendViewOnceMedia(sock, jid, media, quoted) {
     payload.mimetype = media.mimetype || 'audio/ogg; codecs=opus'
     payload.ptt = media.ptt
   }
-  return sock.sendMessage(jid, payload, quoted ? { quoted } : {})
+  return sock.sendMessage(jid, payload, opts)
+}
+
+// Reveal whatever a replied message holds: view-once media first, then plain media, then text.
+async function revealQuoted(q) {
+  let media = await downloadViewOnce(q.raw)
+  if (!media && /image|video|audio/.test(q.mtype || '')) {
+    media = {
+      type: q.mtype.replace('Message', ''),
+      buffer: await q.download(),
+      caption: q.text || '',
+      mimetype: q.msg?.mimetype,
+      ptt: q.msg?.ptt || false
+    }
+  }
+  if (!media) {
+    const text = getMessageText(q.raw) || q.text
+    if (text) media = { type: 'text', text }
+  }
+  return media
 }
 
 async function getFileType(buffer) {
@@ -421,6 +453,8 @@ module.exports = {
   unwrapViewOnce,
   getViewOnceContent,
   isViewOnceMessage,
+  getMessageText,
+  revealQuoted,
   downloadViewOnce,
   downloadAny,
   sendViewOnceMedia,

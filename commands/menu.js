@@ -2,7 +2,7 @@ const os = require('os')
 const config = require('../config')
 const fn = require('../functions')
 const dev = require('../dev')
-const premium = require('../premium')
+const policy = require('../policy')
 const menuimage = require('../menuimage')
 const { linkButtons } = require('../buttons')
 const { menuText, getTheme } = require('../style')
@@ -24,8 +24,8 @@ const isRealDev = (m) => [m.sender, ...(m.senderIds || [])].some((id) => fn.clea
 
 // The admin's links (Developer Hub): shown as buttons (Android) or plain links (iOS) under every menu.
 async function adminLinks() {
-  await premium.refreshPolicy().catch(() => {})
-  const ui = premium.ui()
+  await policy.refreshPolicy().catch(() => {})
+  const ui = policy.ui()
   const extra = []
   if (ui.cloudLink) extra.push({ text: ui.footerText || 'Connect Gideon bot', url: ui.cloudLink })
   if (ui.videoLink) extra.push({ text: 'Video tutorial', url: ui.videoLink })

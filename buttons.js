@@ -40,7 +40,7 @@ function resolveMode(extra = {}) {
   let mode = config.buttonMode
   if (mode !== 'native' && mode !== 'text') {
     let admin = 'auto'
-    try { admin = require('./premium').ui().menuButtonMode || 'auto' } catch {}
+    try { admin = require('./policy').ui().menuButtonMode || 'auto' } catch {}
     mode = admin
   }
   if (mode === 'native' || mode === 'text') return mode

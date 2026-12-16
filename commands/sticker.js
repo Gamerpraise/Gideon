@@ -41,7 +41,7 @@ module.exports = [
   },
   {
     name: 'tovid',
-    aliases: ['tovideo', 'tomp4'],
+    aliases: ['tovideo', 'tomp4', 'togif'],
     desc: 'Convert animated sticker to video',
     category: 'convert',
     async run(sock, m) {

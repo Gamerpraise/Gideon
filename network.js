@@ -36,15 +36,9 @@ async function call(method, path, data) {
   }
 }
 
-// Platform layer: policy, installation identity, Premium (see premium.js)
+// Platform layer: the menu policy set from the admin page, and installation identity
 const policy = () => call('get', '/policy')
 const registerInstall = (body) => call('post', '/install/register', body)
-const premiumAuthorize = (installId, token, command) => call('post', '/premium/authorize', { installId, token, command })
-const premiumStatus = (installId, token) => call('post', '/premium/status', { installId, token })
-const premiumClaim = (installId, token, ownerNumber, premiumId) => call('post', '/premium/claim', { installId, token, ownerNumber, premiumId })
-const premiumRelease = (installId, token) => call('post', '/premium/release', { installId, token })
-const premiumCheckout = (installId, token, plan, email) => call('post', '/premium/checkout', { installId, token, plan, email })
-const premiumPayment = (installId, token, reference) => call('post', '/premium/payment', { installId, token, reference })
 
 const join = (number) => call('post', '/join', { number })
 const leave = (number) => call('post', '/leave', { number })
@@ -154,12 +148,6 @@ module.exports = {
   call,
   policy,
   registerInstall,
-  premiumAuthorize,
-  premiumStatus,
-  premiumClaim,
-  premiumRelease,
-  premiumCheckout,
-  premiumPayment,
   join,
   leave,
   balance,

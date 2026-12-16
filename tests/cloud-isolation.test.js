@@ -30,7 +30,7 @@ const run = (ctx, f) => als.run(ctx, f)
   const all = []; for (const f of fs.readdirSync(path.join(ROOT, 'commands'))) { if (!f.endsWith('.js')) continue; all.push(...[].concat(require(path.join(ROOT, 'commands', f)))) }
   const dev = all.filter((c) => c.dev).map((c) => c.name).sort()
   assert.deepStrictEqual(dev, ['clear', 'eval', 'exec', 'restart', 'update'])
-  for (const n of ['setprefix', 'theme', 'autoread', 'ban', 'antidelete', 'autoreply', 'pair', 'premium', 'public', 'self', 'broadcast', 'getsession', 'server', 'allowdev']) assert(all.find((c) => c.name === n && !c.dev), n + ' open to Cloud users')
+  for (const n of ['setprefix', 'theme', 'autoread', 'ban', 'antidelete', 'autoreply', 'pair', 'public', 'self', 'broadcast', 'getsession', 'server', 'allowdev']) assert(all.find((c) => c.name === n && !c.dev), n + ' open to Cloud users')
   // .getsession gives a Cloud user THEIR OWN session as a Gideon~ ID (never the host's)
   const creds = { noiseKey: {}, signedIdentityKey: {}, me: { id: '2348055555555:2@s.whatsapp.net' } }; fs.writeFileSync(path.join(dirs[0], 'creds.json'), JSON.stringify(creds))
   const sent = []; const gs = all.find((c) => c.name === 'getsession')

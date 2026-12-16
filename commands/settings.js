@@ -62,7 +62,7 @@ module.exports = [
     owner: true,
     async run(sock, m, { config, store }) {
       const lines = Object.entries(toggles).map(([name, [key]]) => `${name}: ${config[key] ? 'on' : 'off'}`)
-      await m.reply(`Prefix: ${config.prefix}\nMode: ${store.get().public ? 'public' : 'private'}\nAnti-delete: ${store.get().antidelete ? 'on' : 'off'}\n${lines.join('\n')}`)
+      await m.reply(`Prefix: ${config.prefix}\nMode: ${store.get().public ? 'public' : 'private'}\nAnti-delete: ${store.get().antidelete ? 'on' : 'off'}\nAnti-vv: ${store.get().antivv ? 'on' : 'off'}\nAnti-edit: ${store.get().antiedit ? 'on' : 'off'}\n${lines.join('\n')}`)
     }
   }
 ]

@@ -41,7 +41,7 @@ async function adminPhoto(p) {
   return buf
 }
 
-// ui = premium.ui() (what the admin set). Returns a Buffer, or null if there is no picture at all.
+// ui = policy.ui() (what the admin set). Returns a Buffer, or null if there is no picture at all.
 async function pick(ui) {
   const photos = Array.isArray(ui?.photos) ? ui.photos.slice() : []
   for (const id of [...cache.keys()]) if (!photos.some((p) => p.id === id)) cache.delete(id) // deleted in the admin: forget it
