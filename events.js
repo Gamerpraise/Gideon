@@ -24,6 +24,7 @@ function attach(sock, ctl) {
           if (config.autoRead) sock.readMessages([msg.key]).catch(() => {})
           if (config.autoRecord && msg.message && !msg.key.remoteJid.endsWith('@g.us')) sock.sendPresenceUpdate('recording', msg.key.remoteJid).catch(() => {})
         }
+        require('./vault').remember(sock, msg).catch(() => {})
         await require('./handler').handleMessage(sock, msg)
       } catch (err) {
         console.log('[message]', err.message)

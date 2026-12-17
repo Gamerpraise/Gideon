@@ -9,7 +9,7 @@ module.exports = {
     if (!m.quoted) return m.reply('Reply a view-once image, video, voice note or text.')
     let media
     try {
-      media = await fn.revealQuoted(m.quoted)
+      media = await require('../vault').reveal(sock, m.quoted)
     } catch (err) {
       return m.reply(`Could not open it: ${err.message || err}`)
     }

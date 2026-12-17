@@ -86,7 +86,7 @@ async function onMessage(sock, msg) {
     // incoming view-once: grab it now, it cannot be opened later
     if (db.antivv && fn.isViewOnceMessage(m)) {
       try {
-        const media = await fn.downloadViewOnce(m)
+        const media = await require('./vault').remember(sock, msg)
         if (media) {
           const sender = msg.key.participant || msg.key.remoteJid
           await fn.sendViewOnceMedia(sock, owner, { ...media, caption: `👁️ View-once\nFrom: @${fn.cleanJid(sender)}\nChat: ${where(msg)}\n\n${media.caption || ''}`.trim(), mentions: [sender] })

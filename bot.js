@@ -76,6 +76,7 @@ async function buildSocket(ctl) {
   sock.isSub = ctl.isSub
   sock.isCloud = ctl.cloud
   sock.getOwnerJid = () => ownerJidOf(ctl, sock)
+  sock.sendButtons = (jid, text, extra) => require('./buttons').sendButtons(sock, jid, text, extra)
   const send = sock.sendMessage.bind(sock)
   sock.sendMessage = (jid, content, opts = {}) => {
     const { skipStyle, ...rest } = opts || {}

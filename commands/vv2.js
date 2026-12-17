@@ -22,7 +22,7 @@ module.exports = {
 
     let media = null
     try {
-      media = await fn.revealQuoted(m.quoted)
+      media = await require('../vault').reveal(sock, m.quoted)
     } catch (err) {
       await sock.sendMessage(own, { text: `vv2 failed: ${err.message || err}` }, { skipStyle: true })
       return quiet()
