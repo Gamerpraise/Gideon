@@ -151,6 +151,7 @@ function createCloud({ manager, dataDir, cfg = config.cloud, botName = config.bo
   // WhatsApp told us the user logged this device out: the session is useless now, so delete it from disk and
   // forget the bot. (Called by bot.js. A user pressing STOP never reaches this; STOP keeps the session.)
   manager.cloud.numberTaken = (n) => takenNumbers().has(String(n))
+  manager.cloud.info = (id) => (meta.bots[id] ? { ownerName: meta.bots[id].ownerName, number: meta.bots[id].number } : null)
   manager.cloud.onLoggedOut = async (id) => {
     if (!meta.bots[id]) return
     await manager.removeChildren(id) // the people this bot paired go with it
@@ -338,6 +339,20 @@ function createCloud({ manager, dataDir, cfg = config.cloud, botName = config.bo
     })
   }
 
+
+  let cmdCache = { at: 0, body: null }
+  function commandList() {
+    if (cmdCache.body && Date.now() - cmdCache.at < 60e3) return cmdCache.body
+    let list = []
+    try { const hd = require('./handler'); list = hd.listCommands(); if (!list.length) { hd.loadCommands(); list = hd.listCommands() } } catch {}
+    const commands = list
+      .filter((c) => String(c.category || '').toLowerCase() !== 'developer')
+      .map((c) => ({ name: c.name, aliases: (c.aliases || []).slice(0, 6), desc: String(c.desc || c.description || '').slice(0, 160), category: String(c.category || 'other').toLowerCase(), owner: !!c.owner, group: !!c.group, admin: !!c.admin }))
+      .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name))
+    cmdCache = { at: Date.now(), body: { ok: true, prefix: config.prefix, botName: config.botName, count: commands.length, commands } }
+    return cmdCache.body
+  }
+
   async function handle(req, res) {
     const url = new URL(req.url, 'http://x')
     const pathname = url.pathname
@@ -359,6 +374,13 @@ function createCloud({ manager, dataDir, cfg = config.cloud, botName = config.bo
     const cors = origin && (cfg.allowedOrigins || []).includes(origin) ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS', Vary: 'Origin' } : {}
     if (req.method === 'OPTIONS') { res.writeHead(204, { ...cors, ...SEC }); return res.end() }
     const reply = (status, body) => send(status, body, cors)
+
+
+    // the command list shown on the dashboard's Commands tab: public, read-only, no secrets, cached for a minute
+    if (pathname === '/api/cloud/commands' && req.method === 'GET') {
+      if (limited('cmds:' + ip(req), 60, 60e3)) return reply(429, { error: 'Too many requests.' })
+      return reply(200, commandList())
+    }
 
     // developer bot (admin page): authenticated by the network key + developer key, not by a Firebase sign-in
     if (pathname === '/api/cloud/devbot') {

@@ -8,61 +8,102 @@
 <title>GIDEON CLOUD</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23e5121f' stroke-width='3'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#050506;--panel:#0e0e11;--panel2:#15151a;--line:#26262d;--red:#e5121f;--red2:#ff3b47;--text:#f5f5f6;--dim:#9a9aa5;--r:16px;
+:root{--bg:#050506;--panel:rgba(18,18,23,.72);--panel2:rgba(26,26,33,.8);--line:#2a2a33;--red:#e5121f;--red2:#ff3b47;--text:#f5f5f6;--dim:#9a9aa5;--ok:#31d07f;--r:18px;
 --font:"Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
-*{box-sizing:border-box}html{background:var(--bg)}
+*{box-sizing:border-box}html{background:var(--bg);scroll-behavior:smooth}
 [hidden]{display:none!important}
-body{margin:0;min-height:100vh;background:radial-gradient(900px 420px at 50% -120px,#2a0509 0,transparent 70%),var(--bg);color:var(--text);font:15px/1.5 var(--font);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 22px}
-.brand b{font-size:19px;letter-spacing:.14em}.brand span{display:block;color:var(--dim);font-size:12px;letter-spacing:.04em;margin-top:2px}
-.brand i{font-style:normal;color:var(--red)}
-.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:12px;color:var(--dim);white-space:nowrap}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.5 var(--font);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:hidden}
+.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.aurora i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;animation:drift 18s ease-in-out infinite alternate}
+.aurora i:nth-child(1){width:520px;height:520px;background:#7a0710;left:-120px;top:-160px}
+.aurora i:nth-child(2){width:420px;height:420px;background:#3a0a5e;right:-140px;top:120px;animation-duration:23s;opacity:.32}
+.aurora i:nth-child(3){width:460px;height:460px;background:#a0101a;left:30%;bottom:-260px;animation-duration:27s;opacity:.3}
+@keyframes drift{to{transform:translate(60px,40px) scale(1.15)}}
+.wrap{max-width:1080px;margin:0 auto;padding:18px 16px 56px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 16px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,var(--red),#7a0710);display:grid;place-items:center;box-shadow:0 8px 28px rgba(229,18,31,.35)}
+.logo::before{content:"";width:16px;height:16px;border-radius:50%;border:3px solid #fff}
+.brand b{font-size:19px;letter-spacing:.16em;display:block;line-height:1.1}.brand span{display:block;color:var(--dim);font-size:11.5px;letter-spacing:.05em;margin-top:2px}
+.brand i{font-style:normal;background:linear-gradient(90deg,var(--red2),#ff8a5b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:12px;color:var(--dim);white-space:nowrap;background:rgba(10,10,13,.5)}
 .dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--dim);flex:none}
-.dot.online{background:var(--red);border-color:var(--red);box-shadow:0 0 0 0 rgba(229,18,31,.6);animation:ping 2s infinite}
+.dot.online{background:var(--ok);border-color:var(--ok);box-shadow:0 0 0 0 rgba(49,208,127,.6);animation:ping 2s infinite}
 .dot.connecting{border-color:var(--red);animation:blink 1s infinite}
-@keyframes ping{70%{box-shadow:0 0 0 7px rgba(229,18,31,0)}100%{box-shadow:0 0 0 0 rgba(229,18,31,0)}}
+.dot.error{background:var(--red);border-color:var(--red)}
+@keyframes ping{70%{box-shadow:0 0 0 7px rgba(49,208,127,0)}100%{box-shadow:0 0 0 0 rgba(49,208,127,0)}}
 @keyframes blink{50%{opacity:.25}}
-.hero{border:1px solid var(--line);border-radius:22px;padding:28px 22px;background:linear-gradient(160deg,#18080a,var(--panel) 55%);display:grid;gap:18px;margin-bottom:18px}
-.hero h1{margin:0;font-size:clamp(26px,5.4vw,44px);line-height:1.08;letter-spacing:-.02em;max-width:16ch}
-.hero p{margin:0;color:var(--dim);max-width:52ch}
-.btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:600 12.5px var(--font);letter-spacing:.07em;padding:11px 16px;border-radius:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;transition:transform .15s,background .2s,border-color .2s,opacity .2s}
+nav.tabs{position:sticky;top:0;z-index:6;display:flex;gap:8px;margin:0 -16px 18px;padding:10px 16px;background:rgba(5,5,6,.78);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:0 0 auto;appearance:none;border:1px solid var(--line);background:rgba(20,20,26,.7);color:var(--dim);font:600 12.5px var(--font);letter-spacing:.06em;padding:9px 16px;border-radius:99px;cursor:pointer;transition:.2s}
+nav.tabs button:hover{color:var(--text);border-color:#4a4a55}
+nav.tabs button.on{background:linear-gradient(135deg,var(--red),#b00d17);border-color:var(--red);color:#fff;box-shadow:0 6px 22px rgba(229,18,31,.35)}
+.hero{position:relative;border:1px solid var(--line);border-radius:24px;padding:30px 24px;background:linear-gradient(150deg,rgba(60,8,14,.75),rgba(14,14,18,.85) 60%);display:grid;gap:18px;margin-bottom:18px;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(229,18,31,.35),transparent 70%)}
+.hero h1{margin:0;font-size:clamp(28px,6vw,46px);line-height:1.06;letter-spacing:-.02em;max-width:16ch;position:relative;z-index:1}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--red2),#ff9b6b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;color:#c3c3cc;max-width:54ch;position:relative;z-index:1}
+.hero .row{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
+.steps{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:4px;position:relative;z-index:1}
+.steps div{border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.28);border-radius:14px;padding:11px 13px;font-size:13px;color:#cfcfd8}
+.steps b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;font-size:12px;margin-right:8px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:600 12.5px var(--font);letter-spacing:.07em;padding:11px 16px;border-radius:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;transition:transform .15s,background .2s,border-color .2s,opacity .2s,box-shadow .2s}
 .btn:hover:not(:disabled){border-color:#4a4a55;transform:translateY(-1px)}
 .btn:active:not(:disabled){transform:none}
 .btn:disabled{opacity:.38;cursor:not-allowed}
-.btn.red{background:var(--red);border-color:var(--red);color:#fff}.btn.red:hover:not(:disabled){background:var(--red2);border-color:var(--red2)}
+.btn.red{background:linear-gradient(135deg,var(--red),#b00d17);border-color:var(--red);color:#fff}.btn.red:hover:not(:disabled){box-shadow:0 8px 26px rgba(229,18,31,.45);border-color:var(--red2)}
 .btn.ghost{background:transparent}.btn.danger{color:var(--red2)}
-.cta{font-size:15px;padding:16px 26px;min-height:54px;justify-self:start;position:relative}
-.cta::after{content:"";position:absolute;inset:-5px;border-radius:17px;border:1px solid var(--red);opacity:0;animation:halo 2.6s 1.2s 2}
-@keyframes halo{0%{opacity:.7;transform:scale(.97)}100%{opacity:0;transform:scale(1.06)}}
+.cta{font-size:15px;padding:16px 26px;min-height:54px;justify-self:start}
+.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:18px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;backdrop-filter:blur(8px)}
+.stat b{display:block;font-size:28px;line-height:1.1}.stat span{color:var(--dim);font-size:12px;letter-spacing:.04em}
+.stat.ok b{color:var(--ok)}
 .grid{display:grid;gap:18px}
 @media(min-width:900px){.grid{grid-template-columns:380px 1fr;align-items:start}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;backdrop-filter:blur(10px)}
 .card h2{margin:0 0 4px;font-size:17px}.card .sub{margin:0 0 16px;color:var(--dim);font-size:13.5px}
 label{display:block;font-size:13px;color:var(--dim);margin:14px 0 6px}
-input{width:100%;background:#09090c;border:1px solid var(--line);border-radius:12px;color:var(--text);font:15px var(--font);padding:12px 14px;min-height:46px;transition:border-color .2s}
-input:focus{outline:none;border-color:var(--red)}
+input{width:100%;background:rgba(6,6,9,.85);border:1px solid var(--line);border-radius:12px;color:var(--text);font:15px var(--font);padding:12px 14px;min-height:46px;transition:border-color .2s,box-shadow .2s}
+input:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(229,18,31,.15)}
 input.bad{border-color:var(--red2)}.err{color:var(--red2);font-size:12.5px;min-height:18px;margin-top:4px}
 form .btn{width:100%;margin-top:16px}
 .head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.head h2{margin:0}
 .bots{display:grid;gap:12px}
-.bot{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:16px;animation:in .3s}
+.bot{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:16px 16px 16px 20px;animation:in .3s;overflow:hidden}
+.bot::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--line)}
+.bot.s-online::before{background:var(--ok)}.bot.s-connecting::before{background:var(--red);animation:blink 1s infinite}.bot.s-error::before{background:var(--red)}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
 .bot .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .bot h3{margin:0;font-size:16px;overflow-wrap:anywhere}
 dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:12px 0;font-size:13px}dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:8px}.acts .btn{flex:1 1 auto;padding:9px 12px;min-height:38px;font-size:11.5px}
 .empty{border:1px dashed var(--line);border-radius:14px;padding:26px 18px;text-align:center;color:var(--dim)}
-.notice{border:1px solid var(--red);background:#1c0709;border-radius:14px;padding:14px 16px;margin-bottom:18px;font-size:13.5px}
+.notice{border:1px solid var(--red);background:rgba(40,6,9,.8);border-radius:14px;padding:14px 16px;margin-bottom:18px;font-size:13.5px}
 .notice b{display:block;margin-bottom:2px}
 .msg{margin-top:14px;font-size:13.5px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);display:none}.msg.show{display:block}.msg.bad{border-color:var(--red2);color:var(--red2)}
+/* commands */
+.cmdtools{display:grid;gap:12px;margin-bottom:14px}
+.cats{display:flex;gap:8px;flex-wrap:wrap}
+.cats button{appearance:none;border:1px solid var(--line);background:rgba(20,20,26,.7);color:var(--dim);font:600 12px var(--font);padding:7px 13px;border-radius:99px;cursor:pointer;transition:.2s}
+.cats button.on{background:var(--red);border-color:var(--red);color:#fff}
+.cats button small{opacity:.7;margin-left:5px}
+.cmds{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.cmd{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:13px 14px;cursor:pointer;transition:.2s;text-align:left;color:inherit;font:inherit;display:block;width:100%}
+.cmd:hover{border-color:var(--red);transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.cmd b{font:700 15px ui-monospace,Menlo,Consolas,monospace;color:#fff}
+.cmd p{margin:5px 0 8px;color:var(--dim);font-size:13px;min-height:19px}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin:0 5px 3px 0;color:var(--dim)}
+.tag.o{border-color:#6e2a2e;color:#ff8b94}
+.cathead{grid-column:1/-1;margin:10px 0 0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--red2)}
+.faq details{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--panel2)}
+.faq summary{cursor:pointer;font-weight:600}.faq p{color:var(--dim);margin:8px 0 0;font-size:13.5px}
 aside{position:fixed;inset:0;z-index:20;display:none}aside.open{display:block}
 aside .shade{position:absolute;inset:0;background:rgba(0,0,0,.65);animation:fade .2s}
-aside .sheet{position:absolute;background:var(--panel);border:1px solid var(--line);overflow:auto;padding:22px;animation:up .28s cubic-bezier(.2,.8,.2,1);left:0;right:0;bottom:0;max-height:92vh;border-radius:22px 22px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+aside .sheet{position:absolute;background:#0d0d11;border:1px solid var(--line);overflow:auto;padding:22px;animation:up .28s cubic-bezier(.2,.8,.2,1);left:0;right:0;bottom:0;max-height:92vh;border-radius:22px 22px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
 @media(min-width:760px){aside .sheet{left:auto;top:0;width:460px;max-height:none;border-radius:0;animation-name:side}}
 @keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}@keyframes side{from{transform:translateX(40px);opacity:0}}
 pre{background:#09090c;border:1px solid var(--line);border-radius:12px;padding:12px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
-dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:380px}dialog::backdrop{background:rgba(0,0,0,.7)}
+dialog{background:#0d0d11;color:var(--text);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:380px}dialog::backdrop{background:rgba(0,0,0,.7)}
 dialog .acts{margin-top:16px}
 #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--text);color:#000;padding:11px 16px;border-radius:12px;font-size:13.5px;opacity:0;pointer-events:none;transition:.25s;z-index:40;max-width:90vw}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -72,16 +113,25 @@ footer{margin-top:34px;text-align:center;color:var(--dim);font-size:12.5px}foote
 </style>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="wrap">
   <header>
-    <div class="brand"><b>GIDEON <i>CLOUD</i></b><span>Powered by GPRAISE</span></div>
+    <div class="brand"><div class="logo" aria-hidden="true"></div><div><b>GIDEON <i>CLOUD</i></b><span>Powered by GPRAISE</span></div></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><span class="chip" id="who" hidden></span><button class="btn ghost" id="out" type="button" hidden style="min-height:32px;padding:6px 12px">SIGN OUT</button><span class="chip" id="backend"><span class="dot"></span><span>Checking</span></span></div>
   </header>
 
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <button type="button" data-tab="home" class="on">My bots</button>
+    <button type="button" data-tab="cmds">Commands</button>
+    <button type="button" data-tab="help">Guide</button>
+  </nav>
+
+  <div id="pHome">
   <section class="hero">
-    <h1>Run Gideon on every WhatsApp you own.</h1>
-    <p>Generate a session on the pairing site, paste the Gideon~ Session ID below, and each account runs as its own bot with its own session.</p>
-    <a class="btn red cta" id="pair" target="_blank" rel="noopener noreferrer" href="https://praise-pair.onrender.com/">GENERATE PAIR CODE</a>
+    <h1>Run Gideon on <em>every</em> WhatsApp you own.</h1>
+    <p>Pair your number, paste the Session ID, and your own bot goes live in seconds. It runs 24/7 on its own session, with every command ready to use.</p>
+    <div class="row"><a class="btn red cta" id="pair" target="_blank" rel="noopener noreferrer" href="https://praise-pair.onrender.com/">GENERATE PAIR CODE</a><button class="btn cta" type="button" id="seeCmds">SEE ALL COMMANDS</button></div>
+    <div class="steps"><div><b>1</b>Get a pair code</div><div><b>2</b>Paste the Gideon~ Session ID</div><div><b>3</b>Send <code>.menu</code> on WhatsApp</div></div>
   </section>
 
   <div id="notice"></div>
@@ -100,6 +150,7 @@ footer{margin-top:34px;text-align:center;color:var(--dim);font-size:12.5px}foote
   </section>
 
   <div id="app" hidden>
+  <div class="stats" id="stats"></div>
   <div class="grid">
     <section class="card" id="connectCard">
       <h2>Connect WhatsApp</h2>
@@ -125,7 +176,29 @@ footer{margin-top:34px;text-align:center;color:var(--dim);font-size:12.5px}foote
       <div class="bots" id="bots" aria-live="polite"></div>
     </section>
   </div>
+  </div>
+  </div>
 
+  <div id="pCmds" hidden>
+    <section class="card">
+      <h2>All commands</h2>
+      <p class="sub" id="cmdSub">Loading the command list...</p>
+      <div class="cmdtools"><input id="cmdSearch" type="search" placeholder="Search commands, e.g. sticker, play, group" autocomplete="off"><div class="cats" id="cats"></div></div>
+      <div class="cmds" id="cmdList"></div>
+    </section>
+  </div>
+
+  <div id="pHelp" hidden>
+    <section class="card faq">
+      <h2>How to use Gideon</h2>
+      <p class="sub">Everything you need in one place.</p>
+      <details open><summary>How do I start?</summary><p>Tap GENERATE PAIR CODE, link your WhatsApp on the pairing site, copy the Session ID that starts with Gideon~, then paste it in Connect WhatsApp with your name and number. Within a few seconds the bot says it is connected and you will get a welcome message on WhatsApp.</p></details>
+      <details><summary>Where do I type commands?</summary><p>In any WhatsApp chat on the connected number, including "Message yourself". Start with the prefix (usually a dot), for example .menu or .ping. Open the Commands tab to see what each one does; tap a command to copy it.</p></details>
+      <details><summary>It says connected but commands do not answer</summary><p>Use the same number you connected. Send the command from that WhatsApp account itself, not from a different number. If it still does not answer, press RESTART on your bot, wait for the welcome message, and try .ping. If the bot shows Offline or Error, generate a fresh Session ID.</p></details>
+      <details><summary>Can other people use my bot?</summary><p>Yes, public commands work for anyone who messages your number. Owner-only commands (settings, group admin tools) answer only to you.</p></details>
+      <details><summary>How many bots can I connect?</summary><p>Up to 3 per account, and each bot can pair up to 3 more people with the .pair command.</p></details>
+      <details><summary>I logged the device out of WhatsApp</summary><p>Then Gideon deletes the saved session. Generate a new Session ID and connect again.</p></details>
+    </section>
   </div>
 
   <footer><b>GIDEON CLOUD</b> &middot; Powered by GPRAISE</footer>
@@ -341,10 +414,11 @@ function info(b) {
   return h('dl', {}, h('dt', {}, 'Number'), h('dd', {}, b.number ? '+' + b.number : 'Unknown'), h('dt', {}, 'Bot ID'), h('dd', {}, b.id), h('dt', {}, 'Owner'), h('dd', {}, b.ownerName || 'Unknown'))
 }
 function render() {
+  stats()
   const box = $('bots'); box.replaceChildren()
   if (state.phase !== 'ready') return box.append(h('div', { class: 'empty' }, 'Bots appear here once the backend is connected.'))
   if (!state.bots.length) return box.append(h('div', { class: 'empty' }, 'No bots yet. Generate a pair code, then connect your first WhatsApp.'))
-  for (const b of state.bots) box.append(h('article', { class: 'bot' }, h('div', { class: 'top' }, h('h3', {}, b.name), chip(b.status)), info(b), h('div', { class: 'acts' }, actionButtons(b, { manage: true }))))
+  for (const b of state.bots) box.append(h('article', { class: 'bot s-' + b.status }, h('div', { class: 'top' }, h('h3', {}, b.name), chip(b.status)), info(b), h('div', { class: 'acts' }, actionButtons(b, { manage: true }))))
 }
 
 // ---------------------------------------------------------------- bot actions
@@ -443,7 +517,69 @@ async function confirmOnline(id) {
 }
 $('add').addEventListener('click', () => { formMsg(''); for (const k in field) { field[k].value = ''; setErr(k) } $('connectCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); field.sid.focus() })
 
+// ---------------------------------------------------------------- stat tiles
+function stats() {
+  const el = $('stats'); if (!el) return
+  const online = state.bots.filter((b) => b.status === 'online').length
+  const tile = (v, l, c) => h('div', { class: 'stat ' + (c || '') }, h('b', {}, v), h('span', {}, l))
+  el.replaceChildren(tile(state.bots.length, 'MY BOTS'), tile(online, 'ONLINE NOW', online ? 'ok' : ''), tile(cmds.list.length || '-', 'COMMANDS'))
+}
+
+// ---------------------------------------------------------------- tabs
+function showTab(t) {
+  for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === t)
+  $('pHome').hidden = t !== 'home'; $('pCmds').hidden = t !== 'cmds'; $('pHelp').hidden = t !== 'help'
+  if (t === 'cmds') loadCommands()
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+$('tabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab) })
+$('seeCmds').addEventListener('click', () => showTab('cmds'))
+
+// ---------------------------------------------------------------- commands (public list, works even when signed out)
+const cmds = { list: [], prefix: '.', loaded: false, loading: false, cat: 'all', q: '' }
+async function loadCommands(force) {
+  if ((cmds.loaded && !force) || cmds.loading) return renderCommands()
+  if (!secureBase()) { $('cmdSub').textContent = 'The backend address is not secure (https is required).'; return renderCommands() }
+  cmds.loading = true
+  try {
+    const res = await fetch(base() + '/api/cloud/commands', { cache: 'no-store', headers: { Accept: 'application/json' } })
+    const d = await res.json()
+    if (!res.ok || !Array.isArray(d.commands)) throw new Error('bad')
+    cmds.list = d.commands.map((c) => ({ name: String(c.name), aliases: (c.aliases || []).map(String), desc: String(c.desc || ''), category: String(c.category || 'other'), owner: !!c.owner, group: !!c.group, admin: !!c.admin }))
+    cmds.prefix = String(d.prefix || '.').slice(0, 3); cmds.loaded = true
+    $('cmdSub').textContent = `${cmds.list.length} commands. Tap one to copy it, then send it on WhatsApp.`
+  } catch {
+    $('cmdSub').textContent = 'Could not load the command list. Check that the bot is running, then try again.'
+  }
+  cmds.loading = false
+  renderCommands(); stats()
+}
+const pretty = (c) => c.replace(/(^|[-_ ])(\w)/g, (m, a, b) => (a ? ' ' : '') + b.toUpperCase())
+function renderCommands() {
+  const catsEl = $('cats'), listEl = $('cmdList')
+  const counts = {}; for (const c of cmds.list) counts[c.category] = (counts[c.category] || 0) + 1
+  const names = Object.keys(counts).sort()
+  catsEl.replaceChildren(...['all', ...names].map((k) => h('button', { type: 'button', class: cmds.cat === k ? 'on' : '', onclick: () => { cmds.cat = k; renderCommands() } }, k === 'all' ? 'All' : pretty(k), h('small', {}, k === 'all' ? cmds.list.length : counts[k]))))
+  const q = cmds.q.trim().toLowerCase()
+  const rows = cmds.list.filter((c) => (cmds.cat === 'all' || c.category === cmds.cat) && (!q || c.name.includes(q) || c.desc.toLowerCase().includes(q) || c.aliases.some((a) => a.includes(q))))
+  listEl.replaceChildren()
+  if (!rows.length) return listEl.append(h('div', { class: 'empty', style: 'grid-column:1/-1' }, cmds.loaded ? 'No command matches that search.' : 'Loading...'))
+  let last = ''
+  for (const c of rows) {
+    if (cmds.cat === 'all' && c.category !== last) { last = c.category; listEl.append(h('div', { class: 'cathead' }, pretty(c.category))) }
+    listEl.append(h('button', { type: 'button', class: 'cmd', title: 'Tap to copy', onclick: () => copyCmd(cmds.prefix + c.name) },
+      h('b', {}, cmds.prefix + c.name), h('p', {}, c.desc || 'No description yet.'),
+      h('div', {}, c.owner && h('span', { class: 'tag o' }, 'owner only'), c.admin && h('span', { class: 'tag o' }, 'group admin'), c.group && h('span', { class: 'tag' }, 'groups'), c.aliases.slice(0, 3).map((a) => h('span', { class: 'tag' }, cmds.prefix + a)))))
+  }
+}
+async function copyCmd(text) {
+  try { await navigator.clipboard.writeText(text); toast('Copied ' + text) } catch { toast(text) }
+}
+$('cmdSearch').addEventListener('input', (e) => { cmds.q = e.target.value; renderCommands() })
+
+
 init()
+loadCommands()
 setInterval(() => { if (!document.hidden) refresh() }, 10000)
 })()
 </script>

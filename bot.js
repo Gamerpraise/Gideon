@@ -31,7 +31,7 @@ function createCtl({ id, sessionDir, cloud = false, parent = null }) {
     id, sessionDir, cloud, parent,
     isSub: id !== 'main', // everything except the host's own account is a "sub" for owner-rights purposes
     sock: null, status: 'connecting', lastError: '', openedAt: 0, stopped: false, retries: 0, qr: null, logs: [],
-    timer: null,
+    timer: null, sentIds: new Set(),
     log(line) {
       const t = new Date().toISOString().slice(11, 19)
       ctl.logs.push(`[${t}] ${line}`)
@@ -49,7 +49,22 @@ function ownerJidOf(ctl, sock) {
   return `${numberOf(sock.user?.id)}@s.whatsapp.net`
 }
 
+// A Cloud user is the owner of their own bot: their name and number, never the host's
+function applyOwner(ctl) {
+  if (!ctl.cloud) return
+  const info = manager.cloud.info?.(ctl.id)
+  if (!info) return
+  const ctx = als.forBot(ctl.id)
+  const s = ctx.store.data
+  s.settings = s.settings || {}
+  s.settings.ownerName = info.ownerName || s.settings.ownerName || 'Owner'
+  s.settings.ownerNumber = String(info.number || '').replace(/\D/g, '')
+  Object.assign(ctx.config, { ownerName: s.settings.ownerName, ownerNumber: s.settings.ownerNumber })
+  ctx.store.save()
+}
+
 async function buildSocket(ctl) {
+  applyOwner(ctl)
   const B = await baileys.load()
   const { state, saveCreds } = await B.useMultiFileAuthState(ctl.sessionDir)
   let version
@@ -78,9 +93,13 @@ async function buildSocket(ctl) {
   sock.getOwnerJid = () => ownerJidOf(ctl, sock)
   sock.sendButtons = (jid, text, extra) => require('./buttons').sendButtons(sock, jid, text, extra)
   const send = sock.sendMessage.bind(sock)
-  sock.sendMessage = (jid, content, opts = {}) => {
+  sock.sendMessage = async (jid, content, opts = {}) => {
     const { skipStyle, ...rest } = opts || {}
-    return send(jid, skipStyle ? content : require('./style').styledContent(content), rest)
+    const res = await send(jid, skipStyle ? content : require('./style').styledContent(content), rest)
+    // remember what the bot itself sent, so WhatsApp's echo of it is never mistaken for a command
+    const id = res?.key?.id
+    if (id) { ctl.sentIds.add(id); if (ctl.sentIds.size > 600) ctl.sentIds.delete(ctl.sentIds.values().next().value) }
+    return res
   }
 
   sock.ev.on('creds.update', async () => {

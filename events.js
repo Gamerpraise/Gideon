@@ -11,13 +11,25 @@ const jidOf = (p) => (typeof p === 'string' ? p : p?.phoneNumber || p?.id || '')
 const safe = (label) => (err) => console.log(`[${label}]`, err?.message || err)
 
 function attach(sock, ctl) {
+  const seen = new Set()
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
-    if (type !== 'notify') return
+    // "notify" = new message. New WhatsApp delivers what YOU type on your own phone as "append" too, so both are read
+    // (fresh ones only); the bot's own replies, which also arrive as "append", are skipped below.
+    if (type !== 'notify' && type !== 'append') return
     for (const msg of messages || []) {
       try {
-        if (!msg?.key) continue
+        if (!msg?.key?.id) continue
         const ts = Number(msg.messageTimestamp?.low ?? msg.messageTimestamp ?? 0)
         if (ts && Date.now() / 1000 - ts > MAX_AGE_S) continue
+        const uid = `${msg.key.remoteJid}:${msg.key.id}`
+        if (seen.has(uid)) continue
+        if (type === 'append') {
+          if (!msg.key.fromMe) continue
+          await new Promise((r) => setTimeout(r, 400)) // let sendMessage() record its own ids first
+        }
+        if (ctl.sentIds?.has(msg.key.id)) continue
+        seen.add(uid)
+        if (seen.size > 3000) seen.delete(seen.values().next().value)
         if (msg.key.remoteJid === 'status@broadcast') { await onStatus(sock, msg).catch(safe('status')); continue }
         const db = store.get()
         if (!msg.key.fromMe && !db.ghost) {
@@ -105,6 +117,21 @@ async function onCalls(sock, calls) {
 // ---- once per connection
 function onOpen(sock, ctl) {
   const db = store.get()
+  // Gideon Cloud: tell the owner, once, that their bot is live (this is how they know it works)
+  if (ctl.cloud && !db.welcomed) {
+    setTimeout(async () => {
+      try {
+        const d = store.get()
+        if (d.welcomed || ctl.sock !== sock) return
+        d.welcomed = true
+        store.save()
+        const p = config.prefix
+        await sock.sendMessage(sock.getOwnerJid(), { text: `✅ *${config.botName} is connected!*\n\nHi ${config.ownerName}, your bot is live on this number.\n\n• Type *${p}menu* in any chat to see every command\n• *${p}ping* checks that I am awake\n• *${p}owner* shows who runs this bot\n\nTip: owner-only commands answer only to you.` })
+      } catch (err) {
+        console.log('[welcome]', err.message)
+      }
+    }, 3500).unref?.()
+  }
   if (config.alwaysOnline && !db.ghost) {
     sock.sendPresenceUpdate('available').catch(() => {})
     const keep = setInterval(() => {

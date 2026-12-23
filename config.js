@@ -118,7 +118,7 @@ config.ownerNumber = String(config.ownerNumber).replace(/\D/g, '')
 
 // Gideon Cloud: these settings belong to each Cloud user (see context.js). Outside a Cloud context everything is the one shared config.
 const als = require('./context')
-const PER_BOT = ['prefix', 'autoRead', 'autoTyping', 'alwaysOnline', 'autoRejectCall', 'autoStatusView', 'autoStatusReact', 'autoSaveStatus', 'buttonMode', 'allowDeveloperActions', 'devPushKey']
+const PER_BOT = ['prefix', 'autoRead', 'autoTyping', 'alwaysOnline', 'autoRejectCall', 'autoStatusView', 'autoStatusReact', 'autoSaveStatus', 'buttonMode', 'allowDeveloperActions', 'devPushKey', 'ownerName', 'ownerNumber']
 const BASE = {}
 for (const k of PER_BOT) BASE[k] = config[k] // defaults, before the host's own saved choices are applied at boot
 module.exports = new Proxy(config, {

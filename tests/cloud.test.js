@@ -114,5 +114,10 @@ const B = '/api/cloud/bots'
     const realST = global.setTimeout; global.setTimeout = (f) => realST(f, 0); svc2.restore(); global.setTimeout = realST; await wait(50)
     assert.deepStrictEqual(calls, [a]); s.close()
   })
+  await t('commands list: public, no sign-in needed, no developer commands, no secrets', async () => {
+    const b = await boot(); const r = await b.call('GET', '/api/cloud/commands')
+    assert.strictEqual(r.status, 200); assert(r.body.ok && r.body.count > 50 && r.body.commands[0].name && typeof r.body.prefix === 'string')
+    assert(!r.body.commands.some((c) => c.category === 'developer')); assert(!JSON.stringify(r.body).match(/networkKey|devPushKey|56c606233b6cd99e1a5aac838df40f5a/i)); b.close()
+  })
   console.log(`\n${pass}/${total} passed`); process.exit(pass === total ? 0 : 1)
 })()
