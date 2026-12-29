@@ -75,6 +75,8 @@ const config = {
     requireVerifiedEmail: true,
     allowedOrigins: [] // only needed if the dashboard page is hosted on a different domain than the bot
   },
+  // Auto-reply mode: sessions connected from the Gideon app (arbot.js). Own list, no commands. The AI key is an environment variable (see docs/AUTOREPLY.md).
+  autoreply: { enabled: true, maxSessions: 10, key: '' }, // key: optional, same as the AUTOREPLY_KEY environment variable
   links: {
     organization: 'https://binary-ghosts.vercel.app',
     editor: 'https://gpcode-eta.vercel.app/',
@@ -96,7 +98,8 @@ try {
   } else {
     const links = { ...config.links, ...(local.links || {}) }
     const cloud = { ...config.cloud, ...(local.cloud || {}) }
-    Object.assign(config, local, { links, cloud })
+    const autoreply = { ...config.autoreply, ...(local.autoreply || {}) }
+    Object.assign(config, local, { links, cloud, autoreply })
     if (local.ownerNumber) ownerIsDefault = false
   }
 } catch (err) {

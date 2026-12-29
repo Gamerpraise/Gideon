@@ -151,6 +151,7 @@ function createCloud({ manager, dataDir, cfg = config.cloud, botName = config.bo
   // WhatsApp told us the user logged this device out: the session is useless now, so delete it from disk and
   // forget the bot. (Called by bot.js. A user pressing STOP never reaches this; STOP keeps the session.)
   manager.cloud.numberTaken = (n) => takenNumbers().has(String(n))
+  manager.cloud.numberUsed = (n) => takenNumbers(false, false).has(String(n)) // really in use by a Cloud bot (the owner's number alone does not count)
   manager.cloud.info = (id) => (meta.bots[id] ? { ownerName: meta.bots[id].ownerName, number: meta.bots[id].number } : null)
   manager.cloud.onLoggedOut = async (id) => {
     if (!meta.bots[id]) return
@@ -176,9 +177,10 @@ function createCloud({ manager, dataDir, cfg = config.cloud, botName = config.bo
     }
   }
 
-  function takenNumbers() {
+  function takenNumbers(withOwner = true, withAuto = true) {
     const set = new Set(Object.values(meta.bots).map((b) => b.number))
-    set.add(String(config.ownerNumber).replace(/\D/g, ''))
+    if (withOwner) set.add(String(config.ownerNumber).replace(/\D/g, ''))
+    if (withAuto) for (const c of manager.autoreply?.list?.() || []) set.add(String(c.id).replace(/^ar_/, ''))
     for (const c of manager.list()) {
       if (/^\d+$/.test(c.id)) set.add(c.id)
       const jid = c.sock?.user?.id
@@ -340,6 +342,8 @@ function createCloud({ manager, dataDir, cfg = config.cloud, botName = config.bo
   }
 
 
+  const arApi = require('./arbot').createApi(manager)
+
   let cmdCache = { at: 0, body: null }
   function commandList() {
     if (cmdCache.body && Date.now() - cmdCache.at < 60e3) return cmdCache.body
@@ -361,6 +365,16 @@ function createCloud({ manager, dataDir, cfg = config.cloud, botName = config.bo
       const text = JSON.stringify(body)
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SEC, ...extra })
       res.end(text)
+    }
+    // auto-reply mode: used by the Gideon app (POST /connect-autoreply, /autoreply-status, /disconnect-autoreply), no browser sign-in
+    if (arApi.PATHS.has(pathname)) {
+      if (req.method !== 'POST') return send(405, { error: 'Use POST.' }, { Allow: 'POST' })
+      if (limited('ar:' + ip(req), 40, 10 * 60e3)) return send(429, { error: 'Too many requests. Wait a few minutes.' })
+      let body
+      try { body = await readJson(req) } catch (e) { return send(e.status || 400, { error: e.message }) }
+      let out
+      try { out = await arApi.handle(pathname, body, req) } catch (e) { out = { status: 500, body: { error: 'Server error. Try again.' } } }
+      return send(out.status, out.body)
     }
     if (!pathname.startsWith('/api/cloud/')) {
       const file = req.method === 'GET' || req.method === 'HEAD' ? STATIC[pathname] : null

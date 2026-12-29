@@ -21,6 +21,8 @@ const CLOUD_DIR = path.join(ROOT, 'cloud-data', 'sessions')
 const logger = require('pino')({ level: 'silent' })
 
 const bots = new Map()
+const autoBots = new Map() // auto-reply sessions (arbot.js): their own list, never mixed with the bots above
+const AR_DIR = path.join(ROOT, 'cloud-data', 'autoreply')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const numberOf = (jid) => String(jid || '').split(':')[0].split('@')[0].replace(/\D/g, '')
 const rm = (dir) => { try { fs.rmSync(dir, { recursive: true, force: true }) } catch {} }
@@ -95,7 +97,7 @@ async function buildSocket(ctl) {
   const send = sock.sendMessage.bind(sock)
   sock.sendMessage = async (jid, content, opts = {}) => {
     const { skipStyle, ...rest } = opts || {}
-    const res = await send(jid, skipStyle ? content : require('./style').styledContent(content), rest)
+    const res = await send(jid, skipStyle || ctl.mode === 'autoreply' ? content : require('./style').styledContent(content), rest)
     // remember what the bot itself sent, so WhatsApp's echo of it is never mistaken for a command
     const id = res?.key?.id
     if (id) { ctl.sentIds.add(id); if (ctl.sentIds.size > 600) ctl.sentIds.delete(ctl.sentIds.values().next().value) }
@@ -126,7 +128,8 @@ async function start(ctl) {
   }
   ctl.sock = sock
   sock.ev.on('connection.update', (u) => onConnection(ctl, sock, u))
-  require('./events').attach(sock, ctl)
+  if (ctl.mode === 'autoreply') require('./arbot').attach(sock, ctl)
+  else require('./events').attach(sock, ctl)
 }
 
 function scheduleRetry(ctl, fast = false) {
@@ -154,6 +157,7 @@ async function onConnection(ctl, sock, u) {
     ctl.retries = 0
     ctl.qr = null
     ctl.log('connection confirmed')
+    if (ctl.mode === 'autoreply') { require('./arbot').onOpen(sock, ctl); return }
     try {
       const db = store.get()
       db.sessionStarts = db.sessionStarts || {}
@@ -172,6 +176,12 @@ async function onConnection(ctl, sock, u) {
     ctl.lastError = 'logged out from WhatsApp'
     ctl.log('logged out from WhatsApp')
     ctl.stopped = true
+    if (ctl.mode === 'autoreply') {
+      try { ctl.onStop?.() } catch {}
+      rm(ctl.sessionDir)
+      if (autoBots.get(ctl.id) === ctl) autoBots.delete(ctl.id)
+      return
+    }
     if (ctl.cloud) await Promise.resolve(manager.cloud.onLoggedOut?.(ctl.id)).catch(() => {})
     else if (ctl.id !== 'main') { await manager.removeChildren(ctl.id).catch(() => {}); rm(ctl.sessionDir) }
     else console.log('[main] logged out. Delete the session folder and link again (see README).')
@@ -192,6 +202,7 @@ async function onConnection(ctl, sock, u) {
 async function stopCtl(ctl, { logout = false } = {}) {
   ctl.stopped = true
   clearTimeout(ctl.timer)
+  try { ctl.onStop?.() } catch {}
   const sock = ctl.sock
   if (sock) {
     if (logout) { try { await sock.logout() } catch {} }
@@ -216,7 +227,7 @@ const manager = {
     if (number.length < 8 || number.length > 15) throw new Error('Enter a valid number with country code, no + or spaces.')
     if (bots.has(number)) throw new Error('That number is already paired.')
     const main = bots.get('main')
-    if (numberOf(main?.sock?.user?.id) === number || manager.cloud.numberTaken?.(number)) throw new Error('That WhatsApp number is already connected to Gideon.')
+    if (numberOf(main?.sock?.user?.id) === number || manager.cloud.numberTaken?.(number) || autoBots.has(`ar_${number}`)) throw new Error('That WhatsApp number is already connected to Gideon.')
     if (parent) {
       if (manager.listChildren(parent).length >= config.cloud.maxPairedPerBot) throw new Error(`You can pair up to ${config.cloud.maxPairedPerBot} people.`)
     } else if (manager.listSubs().length >= config.maxSubBots) {
@@ -261,6 +272,32 @@ const manager = {
   },
   async removeChildren(parentId) {
     for (const c of manager.listChildren(parentId)) await manager.remove(c.id, { logout: true }).catch(() => {})
+  },
+
+  // Auto-reply mode (arbot.js): sessions connected from the Gideon app. Kept completely apart from everything above.
+  autoreply: {
+    dir: AR_DIR,
+    list: () => [...autoBots.values()],
+    get: (id) => autoBots.get(id),
+    async open(id, dir, opts = {}) {
+      const old = autoBots.get(id)
+      if (old) { await stopCtl(old); autoBots.delete(id) }
+      const ctl = createCtl({ id, sessionDir: dir })
+      ctl.mode = 'autoreply'
+      ctl.opts = opts
+      autoBots.set(id, ctl)
+      start(ctl).catch((err) => { ctl.lastError = err.message })
+      return ctl
+    },
+    // disconnect: stop, forget, and delete the saved login (the WhatsApp device stays linked unless logout is asked for)
+    async close(id, { logout = false, keepDir = false } = {}) {
+      const ctl = autoBots.get(id)
+      if (!ctl) return false
+      await stopCtl(ctl, { logout })
+      autoBots.delete(id)
+      if (!keepDir) rm(ctl.sessionDir)
+      return true
+    }
   },
 
   // Gideon Cloud (cloud.js): one main bot per user
@@ -313,6 +350,21 @@ function startSaved() {
   }
 }
 
+function startSavedAutoreply() {
+  // auto-reply sessions come back after a restart, one by one, if their saved login is still on disk
+  let delay = 6000
+  let dirs = []
+  try { dirs = fs.readdirSync(AR_DIR) } catch {}
+  for (const name of dirs) {
+    const dir = path.join(AR_DIR, name)
+    if (!/^ar_\d{8,15}$/.test(name) || !fs.existsSync(path.join(dir, 'creds.json'))) continue
+    let opts = {}
+    try { const m = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json'), 'utf8')); opts = { name: m.name || '', persona: m.persona || '' } } catch {}
+    setTimeout(() => { if (!autoBots.has(name)) manager.autoreply.open(name, dir, opts).catch(() => {}) }, delay)
+    delay += 3000
+  }
+}
+
 function startHealthServer() {
   // Render and similar hosts need something listening on $PORT even when Gideon Cloud is switched off
   const http = require('http')
@@ -356,6 +408,7 @@ async function boot() {
   }
 
   startSaved()
+  startSavedAutoreply()
 
   // background workers
   const sys = require('./sys')
